@@ -1,0 +1,33 @@
+name: Deploy practicum sites
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare sites
+        run: |
+          mkdir -p public
+          cp -r index.html assets portfolio status variant07 public/
+          cat image-parts/part-*.txt | base64 -d > public/assets/illustrations.jpg
+          echo '7a303157fc497a20118cc82c301ab3989d45a8fbdd419f91f0e9f8f2c232429d  public/assets/illustrations.jpg' | sha256sum -c -
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4
